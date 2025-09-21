@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI-Powered Crop Monitoring Dashboard</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto:wght@300;400;700&display=swap');
+
+        body {
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            padding: 0;
+            background-color: #eef2f7;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 40px auto;
+            padding: 30px;
+            background: #ffffff;
+            border-radius: 12px;
+            box-shadow: 0 15px 30px rgba(0,0,0,0.1);
+        }
+        header {
+            text-align: center;
+            margin-bottom: 40px;
+        }
+        header h1 {
+            font-size: 2.8em;
+            color: #2c3e50;
+            margin-bottom: 10px;
+            font-weight: 700;
+        }
+        header p {
+            font-size: 1.1em;
+            color: #7f8c8d;
+        }
+        .section {
+            margin-bottom: 50px;
+        }
+        .section-header {
+            border-bottom: 3px solid #3498db;
+            padding-bottom: 12px;
+            margin-bottom: 30px;
+        }
+        .section-header h2 {
+            font-size: 1.8em;
+            color: #34495e;
+            font-weight: 400;
+            display: inline-block;
+            padding-right: 15px;
+        }
+        .flex-container {
+            display: flex;
+            gap: 25px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+        .card {
+            background: #fdfdfd;
+            padding: 30px;
+            border-radius: 10px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.06);
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            flex: 1;
+            min-width: 280px;
+            border-left: 6px solid;
+            display: flex;
+            flex-direction: column;
+            justify-content: space-between;
+        }
+        .card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+        }
+        .card.accuracy-card { border-left-color: #27ae60; }
+        .card.risk-card { border-left-color: #e67e22; }
+        
+        .card h3 {
+            margin: 0 0 10px 0;
+            font-size: 1.3em;
+            font-weight: 700;
+            color: #2c3e50;
+        }
+        .accuracy-value {
+            font-size: 3em;
+            font-weight: 700;
+            color: #27ae60;
+            margin-top: 10px;
+        }
+        .risk-status {
+            font-size: 2.5em;
+            font-weight: 700;
+            text-transform: uppercase;
+            margin-top: 10px;
+        }
+        .risk-status.low { color: #2ecc71; }
+        .risk-status.moderate { color: #f1c40f; }
+        .risk-status.high { color: #e74c3c; }
+        #recommendation {
+            font-size: 1em;
+            font-style: italic;
+            color: #555;
+            margin-top: 20px;
+            border-top: 1px dashed #bdc3c7;
+            padding-top: 15px;
+        }
+        .prediction-images {
+            text-align: center;
+            margin-top: 20px;
+        }
+        .prediction-images img {
+            max-width: 100%;
+            height: auto;
+            border-radius: 8px;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.1);
+            border: 1px solid #e0e0e0;
+        }
+        .loading-text {
+            color: #7f8c8d;
+            font-style: italic;
+        }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>AI-Powered Crop Monitoring Dashboard</h1>
+        <p>Real-time insights and model performance for agricultural health.</p>
+    </header>
+
+    <div class="section">
+        <div class="section-header">
+            <h2>Model Performance Metrics</h2>
+        </div>
+        <div class="flex-container">
+            <div class="card accuracy-card">
+                <h3>Crop Classification Accuracy</h3>
+                <p>Support Vector Machine (SVM)</p>
+                <div class="accuracy-value" id="svm-accuracy">
+                    <span class="loading-text">Loading...</span>
+                </div>
+            </div>
+            <div class="card accuracy-card">
+                <h3>Risk Prediction Accuracy</h3>
+                <p>Random Forest</p>
+                <div class="accuracy-value" id="rf-accuracy">
+                    <span class="loading-text">Loading...</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <h2>Current Field Analysis</h2>
+        </div>
+        <div class="flex-container">
+            <div class="card risk-card">
+                <h3>Future Risk Status</h3>
+                <p class="loading-text" id="risk-status">Loading...</p>
+                <div class="risk-status" id="risk-value"></div>
+                <p id="recommendation">Loading recommendation...</p>
+            </div>
+        </div>
+    </div>
+
+    <div class="section">
+        <div class="section-header">
+            <h2>Detailed Classification Map</h2>
+        </div>
+        <div class="prediction-images">
+            <img id="prediction-map" src="output/prediction_maps.png" alt="Crop Prediction Map" onerror="this.src='https://via.placeholder.com/1000x500.png?text=Prediction+map+not+found.+Run+the+MATLAB+script+to+generate+outputs.'; this.alt='Prediction map not found. Run the MATLAB script first.';" />
+        </div>
+    </div>
+</div>
+
+<script>
+    document.addEventListener('DOMContentLoaded', () => {
+        // Fetch the JSON data from the output directory
+        fetch('output/dashboard_data.json?t=' + new Date().getTime()) // Add a cache-buster
+            .then(response => {
+                if (!response.ok) {
+                    throw new Error('Network response was not ok. Please ensure the MATLAB script has been run.');
+                }
+                return response.json();
+            })
+            .then(data => {
+                // Update Model Performance Metrics
+                document.getElementById('svm-accuracy').textContent = `${data.svm_model_accuracy}%`;
+                document.getElementById('rf-accuracy').textContent = `${data.risk_model_accuracy}%`;
+                
+                // Update Risk Prediction Status
+                const riskValueEl = document.getElementById('risk-value');
+                const recommendationEl = document.getElementById('recommendation');
+                
+                const riskType = data.primary_risk.type.toLowerCase();
+                
+                // Set the risk status text and class for styling
+                riskValueEl.textContent = data.primary_risk.type;
+                if (riskType === 'none') {
+                    riskValueEl.classList.add('low');
+                } else if (riskType === 'drought') {
+                    riskValueEl.classList.add('moderate');
+                } else if (riskType === 'fungal') {
+                    riskValueEl.classList.add('high');
+                }
+                
+                // Set the recommendation text
+                recommendationEl.textContent = data.primary_risk.recommendation;
+                
+                // Hide the "Loading..." text once data is loaded
+                document.getElementById('risk-status').style.display = 'none';
+            })
+            .catch(error => {
+                console.error('Error fetching dashboard data:', error);
+                document.querySelector('.container').innerHTML = `
+                    <div style="text-align: center; padding: 50px;">
+                        <h2>Data Not Found</h2>
+                        <p>The dashboard could not load the necessary data. Please ensure the MATLAB script has been run successfully and the 'output' directory with 'dashboard_data.json' exists.</p>
+                        <p>Error: ${error.message}</p>
+                    </div>
+                `;
+            });
+    });
+</script>
+
+</body>
+</html>

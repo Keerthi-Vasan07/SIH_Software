@@ -1,0 +1,2 @@
+[PREDICTION]: Model indicates a risk of Drought.
+Recommendation: High risk of DROUGHT STRESS. Prepare for irrigation within the next 48-72 hours.

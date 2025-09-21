@@ -1,0 +1,8 @@
+{
+  "risk_model_accuracy": 90.91,
+  "svm_model_accuracy": 97.48,
+  "primary_risk": {
+    "type": "Drought",
+    "recommendation": "Recommendation: High risk of DROUGHT STRESS. Prepare for irrigation within the next 48-72 hours."
+  }
+}
